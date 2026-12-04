@@ -45,6 +45,11 @@ func ExtensionFromID(id uint16) TLSExtension {
 		return &UtlsCompressCertExtension{}
 	case fakeRecordSizeLimit:
 		return &FakeRecordSizeLimitExtension{}
+	case fakeExtensionEncryptThenMAC:
+		return &FakeEtMExtension{}
+	case extensionPostHandshakeAuth:
+		// post_handshake_auth (49) is an empty extension in TLS 1.3
+		return &FakeEtMExtension{ID: extensionPostHandshakeAuth}
 	case fakeExtensionDelegatedCredentials:
 		return &FakeDelegatedCredentialsExtension{}
 	case extensionSessionTicket:
@@ -302,9 +307,18 @@ func (e *SupportedCurvesExtension) UnmarshalJSON(data []byte) error {
 
 		if group, ok := dicttls.DictSupportedGroupsNameIndexed[namedGroup]; ok {
 			e.Curves = append(e.Curves, CurveID(group))
-		} else {
-			return fmt.Errorf("unknown named group: %s", namedGroup)
+			continue
 		}
+		// numeric fallback "GREASE_4587" etc. — exact GREASE values captured
+		// from a real client that sit adjacent to real groups
+		if len(namedGroup) > 7 && namedGroup[:7] == "GREASE_" {
+			var n int
+			if _, err := fmt.Sscanf(namedGroup, "GREASE_%d", &n); err == nil && n > 0 && n <= 65535 {
+				e.Curves = append(e.Curves, CurveID(n))
+				continue
+			}
+		}
+		return fmt.Errorf("unknown named group: %s", namedGroup)
 	}
 	return nil
 }
@@ -1767,6 +1781,36 @@ func (e *FakeChannelIDExtension) Write(_ []byte) (int, error) {
 func (e *FakeChannelIDExtension) UnmarshalJSON(_ []byte) error {
 	return nil
 }
+
+// FakeEtMExtension implements encrypt_then_mac (22) as an empty extension.
+// Real Chrome sends it with an empty body; it has no uTLS-internal effect.
+// EmptyExt is also reused for other empty-body extensions (post_handshake_auth).
+type FakeEtMExtension struct {
+	ID uint16 // extension number to write; 0 = encrypt_then_mac (22)
+}
+
+func (e *FakeEtMExtension) writeToUConn(uc *UConn) error { return nil }
+
+func (e *FakeEtMExtension) Len() int { return 4 }
+
+func (e *FakeEtMExtension) Read(b []byte) (int, error) {
+	if len(b) < e.Len() {
+		return 0, io.ErrShortBuffer
+	}
+	id := e.ID
+	if id == 0 {
+		id = fakeExtensionEncryptThenMAC
+	}
+	// https://tools.ietf.org/html/rfc7366
+	b[0] = byte(id >> 8)
+	b[1] = byte(id & 0xff)
+	// The length is 0
+	return e.Len(), io.EOF
+}
+
+func (e *FakeEtMExtension) Write(_ []byte) (int, error) { return 0, nil }
+
+func (e *FakeEtMExtension) UnmarshalJSON(_ []byte) error { return nil }
 
 // FakeRecordSizeLimitExtension implements record_size_limit (28)
 // but with no support.

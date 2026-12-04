@@ -138,6 +138,7 @@ var DictExtTypeValueIndexed = map[uint16]string{
 	13172: "next_protocol_negotiation",
 	17513: "application_settings",
 	17613: "application_settings_new",
+	65037: "encrypted_client_hello",
 	30031: "channel_id_old",
 	30032: "channel_id",
 }
@@ -204,6 +205,7 @@ var DictExtTypeNameIndexed = map[string]uint16{
 	"dnssec_chain":                           59,
 	"renegotiation_info":                     65281,
 
+	"encrypted_client_hello":    65037, // 0xfe0d
 	"next_protocol_negotiation": 13172,
 	"application_settings":      17513,
 	"application_settings_new":  17613,

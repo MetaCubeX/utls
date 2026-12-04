@@ -103,9 +103,30 @@ func (e *TLSExtensionsJSONUnmarshaler) UnmarshalJSON(jsonStr []byte) error {
 			continue
 		}
 
-		if extID, ok := dicttls.DictExtTypeNameIndexed[accepter.extNameOnly.Name]; !ok {
-			return fmt.Errorf("%w: %s", ErrUnknownExtension, accepter.extNameOnly.Name)
+		if accepter.extNameOnly.Name == "encrypted_client_hello" {
+			// ECH: real ECH configs are transport-specific; imported specs use
+			// the BoringSSL GREASE form (what real Chrome sends when ECH is
+			// not negotiated).
+			exts = append(exts, &GREASEEncryptedClientHelloExtension{})
+			continue
+		}
+
+		var extID uint16
+		if id, ok := dicttls.DictExtTypeNameIndexed[accepter.extNameOnly.Name]; ok {
+			extID = id
+		} else if len(accepter.extNameOnly.Name) > 4 && accepter.extNameOnly.Name[:4] == "ext_" {
+			// numeric fallback for proprietary extensions without a dictionary
+			// name (e.g. Chrome's 51764); imported as GenericExtension
+			var n int
+			if _, err := fmt.Sscanf(accepter.extNameOnly.Name, "ext_%d", &n); err != nil || n <= 0 || n > 65535 {
+				return fmt.Errorf("%w: %s", ErrUnknownExtension, accepter.extNameOnly.Name)
+			}
+			exts = append(exts, &GenericExtension{Id: uint16(n)})
+			continue
 		} else {
+			return fmt.Errorf("%w: %s", ErrUnknownExtension, accepter.extNameOnly.Name)
+		}
+		if true {
 			// get extension type from ID
 			var ext TLSExtension = ExtensionFromID(extID)
 			if ext == nil {

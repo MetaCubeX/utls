@@ -33,6 +33,7 @@ const (
 	SupportedGroups_brainpoolP384r1                 uint16 = 27
 	SupportedGroups_brainpoolP512r1                 uint16 = 28
 	SupportedGroups_x25519                          uint16 = 29
+	SupportedGroups_x25519mlkem768                  uint16 = 4588
 	SupportedGroups_x448                            uint16 = 30
 	SupportedGroups_brainpoolP256r1tls13            uint16 = 31
 	SupportedGroups_brainpoolP384r1tls13            uint16 = 32
@@ -136,6 +137,7 @@ var DictSupportedGroupsNameIndexed = map[string]uint16{
 	"brainpoolP384r1":                 27,
 	"brainpoolP512r1":                 28,
 	"x25519":                          29,
+	"X25519MLKEM768":                  4588,
 	"x448":                            30,
 	"brainpoolP256r1tls13":            31,
 	"brainpoolP384r1tls13":            32,
@@ -153,7 +155,6 @@ var DictSupportedGroupsNameIndexed = map[string]uint16{
 	"ffdhe4096":                       258,
 	"ffdhe6144":                       259,
 	"ffdhe8192":                       260,
-	"X25519MLKEM768":                  4588, // 0x11ec — X25519 + ML-KEM-768 hybrid
 	"arbitrary_explicit_prime_curves": 65281,
 	"arbitrary_explicit_char2_curves": 65282,
 }

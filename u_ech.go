@@ -328,3 +328,10 @@ func BoringGREASEECH() *GREASEEncryptedClientHelloExtension {
 		CandidatePayloadLens: []uint16{128, 160, 192, 224}, // +16: 144, 176, 208, 240
 	}
 }
+
+// UnmarshalJSON accepts any JSON body ({"name":"encrypted_client_hello"}).
+// The GREASE form carries no importable parameters: the real payload is
+// derived at handshake time from the ECH configs and HPKE keys.
+func (e *GREASEEncryptedClientHelloExtension) UnmarshalJSON(_ []byte) error {
+	return nil
+}

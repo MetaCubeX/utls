@@ -103,6 +103,14 @@ func (e *TLSExtensionsJSONUnmarshaler) UnmarshalJSON(jsonStr []byte) error {
 			continue
 		}
 
+		if accepter.extNameOnly.Name == "encrypted_client_hello" {
+			// ECH: real ECH configs are transport-specific; imported specs use
+			// the BoringSSL GREASE form (what real Chrome sends when ECH is
+			// not negotiated).
+			exts = append(exts, &GREASEEncryptedClientHelloExtension{})
+			continue
+		}
+
 		if extID, ok := dicttls.DictExtTypeNameIndexed[accepter.extNameOnly.Name]; !ok {
 			return fmt.Errorf("%w: %s", ErrUnknownExtension, accepter.extNameOnly.Name)
 		} else {

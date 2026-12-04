@@ -439,6 +439,14 @@ func (e *SignatureAlgorithmsExtension) UnmarshalJSON(data []byte) error {
 
 		if scheme, ok := dicttls.DictSignatureSchemeNameIndexed[sigScheme]; ok {
 			e.SupportedSignatureAlgorithms = append(e.SupportedSignatureAlgorithms, SignatureScheme(scheme))
+		} else if len(sigScheme) > 0 && sigScheme[0] >= '0' && sigScheme[0] <= '9' {
+			// numeric fallback for proprietary/GREASE-variant values emitted by
+			// capture tools (e.g. Chrome 152's 0x0904-0x0906)
+			var v uint64
+			if _, err := fmt.Sscanf(sigScheme, "%d", &v); err != nil || v > 65535 {
+				return fmt.Errorf("invalid signature scheme %s", sigScheme)
+			}
+			e.SupportedSignatureAlgorithms = append(e.SupportedSignatureAlgorithms, SignatureScheme(v))
 		} else {
 			return fmt.Errorf("unknown signature scheme: %s", sigScheme)
 		}
@@ -569,6 +577,14 @@ func (e *SignatureAlgorithmsCertExtension) UnmarshalJSON(data []byte) error {
 
 		if scheme, ok := dicttls.DictSignatureSchemeNameIndexed[sigScheme]; ok {
 			e.SupportedSignatureAlgorithms = append(e.SupportedSignatureAlgorithms, SignatureScheme(scheme))
+		} else if len(sigScheme) > 0 && sigScheme[0] >= '0' && sigScheme[0] <= '9' {
+			// numeric fallback for proprietary/GREASE-variant values emitted by
+			// capture tools (e.g. Chrome 152's 0x0904-0x0906)
+			var v uint64
+			if _, err := fmt.Sscanf(sigScheme, "%d", &v); err != nil || v > 65535 {
+				return fmt.Errorf("invalid signature scheme %s", sigScheme)
+			}
+			e.SupportedSignatureAlgorithms = append(e.SupportedSignatureAlgorithms, SignatureScheme(v))
 		} else {
 			return fmt.Errorf("unknown cert signature scheme: %s", sigScheme)
 		}
@@ -912,6 +928,14 @@ func (e *GenericExtension) UnmarshalJSON(b []byte) error {
 	// lookup extension ID by name
 	if id, ok := dicttls.DictExtTypeNameIndexed[genericExtension.Name]; ok {
 		e.Id = id
+	} else if len(genericExtension.Name) > 4 && genericExtension.Name[:4] == "ext_" {
+		// numeric fallback emitted by capture tools for proprietary extensions
+		// that have no dictionary name (e.g. Chrome's 51764)
+		var id int
+		if _, err := fmt.Sscanf(genericExtension.Name, "ext_%d", &id); err != nil || id <= 0 || id > 65535 {
+			return fmt.Errorf("invalid numeric extension name %s", genericExtension.Name)
+		}
+		e.Id = uint16(id)
 	} else {
 		return fmt.Errorf("unknown extension name %s", genericExtension.Name)
 	}
@@ -1942,6 +1966,14 @@ func (e *FakeDelegatedCredentialsExtension) UnmarshalJSON(data []byte) error {
 
 		if scheme, ok := dicttls.DictSignatureSchemeNameIndexed[sigScheme]; ok {
 			e.SupportedSignatureAlgorithms = append(e.SupportedSignatureAlgorithms, SignatureScheme(scheme))
+		} else if len(sigScheme) > 0 && sigScheme[0] >= '0' && sigScheme[0] <= '9' {
+			// numeric fallback for proprietary/GREASE-variant values emitted by
+			// capture tools (e.g. Chrome 152's 0x0904-0x0906)
+			var v uint64
+			if _, err := fmt.Sscanf(sigScheme, "%d", &v); err != nil || v > 65535 {
+				return fmt.Errorf("invalid signature scheme %s", sigScheme)
+			}
+			e.SupportedSignatureAlgorithms = append(e.SupportedSignatureAlgorithms, SignatureScheme(v))
 		} else {
 			return fmt.Errorf("unknown delegated credentials signature scheme: %s", sigScheme)
 		}

@@ -744,6 +744,10 @@ func TestUTLSMakeConnWithCompleteHandshake(t *testing.T) {
 	serverTls.Write(serverMsg)
 }
 
+func TestSafariECH(t *testing.T) {
+	testECHSpec(t, nil, HelloSafari_26_3, true)
+}
+
 func TestUTLSECH(t *testing.T) {
 	chromeLatest, err := utlsIdToSpec(HelloChrome_Auto)
 	if err != nil {
@@ -847,7 +851,7 @@ func TestUTLSECH(t *testing.T) {
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			testECHSpec(t, test.spec, test.expectSuccess)
+			testECHSpec(t, test.spec, HelloCustom, test.expectSuccess)
 		})
 	}
 }
@@ -905,5 +909,17 @@ func TestDowngradeCanaryUTLS(t *testing.T) {
 			spec = nil
 		})
 
+	}
+}
+
+func TestSafariWithoutECH(t *testing.T) {
+	c := UClient(nil, &Config{ServerName: "example.org"}, HelloSafari_26_3)
+	if err := c.BuildHandshakeState(); err != nil {
+		t.Fatal(err)
+	}
+	for _, ext := range c.Extensions {
+		if _, ok := ext.(EncryptedClientHelloExtension); ok {
+			t.Fatal("unexpected ECH extension without an ECH configuration")
+		}
 	}
 }

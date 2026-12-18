@@ -486,9 +486,9 @@ func runMain(m *testing.M) int {
 
 func testHandshake(t *testing.T, clientConfig, serverConfig *Config) (serverState, clientState ConnectionState, err error) {
 	// [uTLS SECTION BEGIN]
-	return testUtlsHandshake(t, clientConfig, serverConfig, spec)
+	return testUtlsHandshake(t, clientConfig, serverConfig, spec, HelloCustom)
 }
-func testUtlsHandshake(t *testing.T, clientConfig, serverConfig *Config, spec *ClientHelloSpec) (serverState, clientState ConnectionState, err error) {
+func testUtlsHandshake(t *testing.T, clientConfig, serverConfig *Config, spec *ClientHelloSpec, id ClientHelloID) (serverState, clientState ConnectionState, err error) {
 	// [uTLS SECTION END]
 	const sentinel = "SENTINEL\n"
 	c, s := localPipe(t)
@@ -501,7 +501,9 @@ func testUtlsHandshake(t *testing.T, clientConfig, serverConfig *Config, spec *C
 			Close() error
 			io.Reader
 		}
-		if spec != nil {
+		if id != HelloCustom {
+			cli = UClient(c, clientConfig, id)
+		} else if spec != nil {
 			ucli := UClient(c, clientConfig, HelloCustom)
 			if err = ucli.ApplyPreset(spec); err != nil {
 				return

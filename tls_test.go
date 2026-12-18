@@ -2217,10 +2217,10 @@ func TestLargeCertMsg(t *testing.T) {
 }
 
 func TestECH(t *testing.T) {
-	testECHSpec(t, nil, true)
+	testECHSpec(t, nil, HelloCustom, true)
 }
 
-func testECHSpec(t *testing.T, spec *ClientHelloSpec, expectSuccess bool) {
+func testECHSpec(t *testing.T, spec *ClientHelloSpec, id ClientHelloID, expectSuccess bool) {
 	k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -2309,7 +2309,7 @@ func testECHSpec(t *testing.T, spec *ClientHelloSpec, expectSuccess bool) {
 	}
 
 	check := func() {
-		ss, cs, err := testUtlsHandshake(t, clientConfig, serverConfig, spec)
+		ss, cs, err := testUtlsHandshake(t, clientConfig, serverConfig, spec, id)
 		if expectSuccess {
 			if err != nil {
 				t.Fatalf("unexpected failure: %s", err)

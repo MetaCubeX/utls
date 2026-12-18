@@ -503,6 +503,16 @@ func (uconn *UConn) computeAndUpdateOuterECHExtension(inner *clientHelloMsg, ech
 		encapKey = ech.encapsulatedKey
 	}
 
+	// Safari has no GREASE ECH slot. Reserve one before the trailing
+	// GREASE extension only for real ECH, including on a retry.
+	if uconn.ClientHelloID == HelloSafari_26_3 && len(uconn.Extensions) > 0 &&
+		!slices.ContainsFunc(uconn.Extensions, func(ext TLSExtension) bool {
+			_, ok := ext.(EncryptedClientHelloExtension)
+			return ok
+		}) {
+		uconn.Extensions = slices.Insert(uconn.Extensions, len(uconn.Extensions)-1, TLSExtension(BoringGREASEECH()))
+	}
+
 	encodedInner, err := encodeInnerClientHelloReorderOuterExts(inner, int(ech.config.MaxNameLength), uconn.extensionsList())
 	if err != nil {
 		return err
@@ -572,7 +582,9 @@ func (uconn *UConn) MarshalClientHello() error {
 
 		ech.innerHello = inner
 
-		uconn.computeAndUpdateOuterECHExtension(inner, ech, true)
+		if err := uconn.computeAndUpdateOuterECHExtension(inner, ech, true); err != nil {
+			return err
+		}
 
 		uconn.echCtx = ech
 		return nil
